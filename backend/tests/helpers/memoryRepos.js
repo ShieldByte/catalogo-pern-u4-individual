@@ -3,8 +3,13 @@ function createMemoryProductsRepository(initial = []) {
   let rows = initial.map((p, i) => ({ id: p.id ?? i + 1, created_at: new Date().toISOString(), ...p }));
   let nextId = rows.reduce((max, r) => Math.max(max, r.id), 0) + 1;
 
+  let disponible = true;
   return {
+    async ping() {
+      if (!disponible) throw Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
+    },
     async findAll() {
+      if (!disponible) throw Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
       return [...rows].sort((a, b) => b.id - a.id);
     },
     async findById(id) {
@@ -28,6 +33,7 @@ function createMemoryProductsRepository(initial = []) {
       return row;
     },
     _rows: () => rows,
+    _setDisponible: (v) => { disponible = v; },
   };
 }
 

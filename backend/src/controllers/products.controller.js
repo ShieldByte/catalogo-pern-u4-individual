@@ -1,7 +1,8 @@
 const { toProductDTO, idParamSchema } = require("../dto/product.dto");
+const { sendError } = require("../utils/httpError");
 
-const notFound = (res) => res.status(404).json({ success: false, message: "Producto no encontrado" });
-const badId = (res) => res.status(400).json({ success: false, message: "El id debe ser un entero positivo" });
+const notFound = (res) => sendError(res, 404, "Producto no encontrado");
+const badId = (res) => sendError(res, 400, "El id debe ser un entero positivo");
 
 function createProductsController(productsRepo) {
   return {

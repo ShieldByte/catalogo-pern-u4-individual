@@ -1,0 +1,170 @@
+newman
+
+Catálogo PERN · U4 individual
+
+❏ Estado y documentación
+↳ Salud de la API y la base (200)
+  GET http://localhost:3000/api/health [200 OK, 994B, 43ms]
+  ✓  Responde 200
+  ✓  Base de datos disponible
+
+↳ Especificación OpenAPI (Swagger)
+  GET http://localhost:3000/api/docs.json [200 OK, 20.66kB, 5ms]
+  ✓  Responde 200
+  ✓  OpenAPI 3 con 5 rutas documentadas
+
+❏ INV01 · Sesión
+↳ Login admin
+  POST http://localhost:3000/api/auth/login [200 OK, 1.23kB, 84ms]
+  ✓  Responde 200
+
+↳ Login incorrecto (401)
+  POST http://localhost:3000/api/auth/login [401 Unauthorized, 1.06kB, 71ms]
+  ✓  Responde 401
+
+↳ Mi sesión
+  GET http://localhost:3000/api/auth/me [200 OK, 1.05kB, 5ms]
+  ✓  Responde 200
+
+❏ HU01 · Consultar
+↳ Listar productos
+  GET http://localhost:3000/api/products [200 OK, 1.31kB, 11ms]
+  ✓  Responde 200
+  ✓  data es un arreglo
+
+↳ Ver un producto
+  GET http://localhost:3000/api/products/1 [200 OK, 1.14kB, 18ms]
+  ✓  Responde 200
+
+❏ HU02 · Dar de alta
+↳ Alta válida (201)
+  POST http://localhost:3000/api/products [201 Created, 1.14kB, 7ms]
+  ✓  Responde 201
+
+↳ Precio inválido (400)
+  POST http://localhost:3000/api/products [400 Bad Request, 1.11kB, 5ms]
+  ✓  Responde 400
+
+↳ Sin sesión (401)
+  POST http://localhost:3000/api/products [401 Unauthorized, 1.11kB, 3ms]
+  ✓  Responde 401
+
+❏ HU03 · Editar
+↳ Editar producto (200)
+  PUT http://localhost:3000/api/products/3 [200 OK, 1.14kB, 6ms]
+  ✓  Responde 200
+
+❏ HU04 · Eliminar
+↳ Eliminar producto (200)
+  DELETE http://localhost:3000/api/products/3 [200 OK, 1.14kB, 4ms]
+  ✓  Responde 200
+
+↳ Eliminar otra vez (404)
+  DELETE http://localhost:3000/api/products/3 [404 Not Found, 1.04kB, 4ms]
+  ✓  Responde 404
+
+❏ Errores estándar
+↳ Login usuario consulta
+  POST http://localhost:3000/api/auth/login [200 OK, 1.25kB, 82ms]
+  ✓  Responde 200
+
+↳ 400 · JSON mal formado
+  POST http://localhost:3000/api/products [400 Bad Request, 1.05kB, 3ms]
+  ✓  Responde 400 Bad Request
+  ✓  Formato de error estándar
+  ✓  Explica que el JSON no es válido
+
+↳ 400 · id que no es número
+  GET http://localhost:3000/api/products/abc [400 Bad Request, 1.06kB, 3ms]
+  ✓  Responde 400 Bad Request
+  ✓  Formato de error estándar
+
+↳ 400 · varios campos inválidos
+  POST http://localhost:3000/api/products [400 Bad Request, 1.25kB, 3ms]
+  ✓  Responde 400 Bad Request
+  ✓  Formato de error estándar
+  ✓  Detalla los tres campos
+
+↳ 401 · token alterado
+  DELETE http://localhost:3000/api/products/1 [401 Unauthorized, 1.13kB, 2ms]
+  ✓  Responde 401 Unauthorized
+  ✓  Formato de error estándar
+  ✓  WWW-Authenticate indica invalid_token
+
+↳ 403 · usuario consulta intenta crear
+  POST http://localhost:3000/api/products [403 Forbidden, 1.06kB, 3ms]
+  ✓  Responde 403 Forbidden
+  ✓  Formato de error estándar
+
+↳ 404 · producto inexistente
+  GET http://localhost:3000/api/products/999999 [404 Not Found, 1.04kB, 3ms]
+  ✓  Responde 404 Not Found
+  ✓  Formato de error estándar
+
+↳ 404 · ruta inexistente
+  GET http://localhost:3000/api/productos [404 Not Found, 1.05kB, 2ms]
+  ✓  Responde 404 Not Found
+  ✓  Formato de error estándar
+
+↳ 405 · método no permitido
+  PATCH http://localhost:3000/api/products/1 [405 Method Not Allowed, 1.13kB, 2ms]
+  ✓  Responde 405 Method Not Allowed
+  ✓  Formato de error estándar
+  ✓  Header Allow con los métodos válidos
+
+↳ 413 · cuerpo demasiado grande
+  POST http://localhost:3000/api/products [413 Payload Too Large, 1.1kB, 5ms]
+  ✓  Responde 413 Payload Too Large
+  ✓  Formato de error estándar
+
+↳ 415 · cuerpo que no es JSON
+  POST http://localhost:3000/api/products [415 Unsupported Media Type, 1.11kB, 2ms]
+  ✓  Responde 415 Unsupported Media Type
+  ✓  Formato de error estándar
+
+❏ INV01 · Fuerza bruta (429)
+↳ Intento fallido 1 (401)
+  POST http://localhost:3000/api/auth/login [401 Unauthorized, 1.06kB, 94ms]
+  ✓  Responde 401
+
+↳ Intento fallido 2 (401)
+  POST http://localhost:3000/api/auth/login [401 Unauthorized, 1.06kB, 81ms]
+  ✓  Responde 401
+
+↳ Intento fallido 3 (401)
+  POST http://localhost:3000/api/auth/login [401 Unauthorized, 1.06kB, 88ms]
+  ✓  Responde 401
+
+↳ Intento fallido 4 (401)
+  POST http://localhost:3000/api/auth/login [401 Unauthorized, 1.06kB, 83ms]
+  ✓  Responde 401
+
+↳ Intento fallido 5 (401)
+  POST http://localhost:3000/api/auth/login [401 Unauthorized, 1.06kB, 82ms]
+  ✓  Responde 401
+
+↳ Sexto intento bloqueado (429)
+  POST http://localhost:3000/api/auth/login [429 Too Many Requests, 1.12kB, 2ms]
+  ✓  Responde 429 Too Many Requests
+  ✓  Formato de error estándar
+  ✓  Retry-After presente
+
+┌─────────────────────────┬──────────────────┬──────────────────┐
+│                         │         executed │           failed │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              iterations │                1 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│                requests │               30 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│            test-scripts │               30 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│      prerequest-scripts │                0 │                0 │
+├─────────────────────────┼──────────────────┼──────────────────┤
+│              assertions │               49 │                0 │
+├─────────────────────────┴──────────────────┴──────────────────┤
+│ total run duration: 1273ms                                    │
+├───────────────────────────────────────────────────────────────┤
+│ total data received: 23.92kB (approx)                         │
+├───────────────────────────────────────────────────────────────┤
+│ average response time: 26ms [min: 2ms, max: 94ms, s.d.: 34ms] │
+└───────────────────────────────────────────────────────────────┘

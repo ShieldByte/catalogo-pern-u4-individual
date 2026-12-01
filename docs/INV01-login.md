@@ -29,6 +29,7 @@ Visitante ──► Catálogo (GET /api/products) ──► puede ver todo sin s
 - El token JWT lleva únicamente `sub` (id del usuario) y `role`. Se firma con `JWT_SECRET`, que vive en `.env` y no se sube a Git.
 - El mensaje de error es el mismo si el correo no existe o la contraseña es incorrecta, para no revelar qué cuentas existen (recomendación de OWASP). Cuando el correo no existe se compara contra un hash de relleno para que el tiempo de respuesta sea parecido.
 - Si la API responde 401 a una petición con sesión, React cierra la sesión y pide volver a entrar.
+- Tras 5 intentos fallidos con el mismo correo desde la misma IP, el login responde **429 Too Many Requests** durante 15 minutos (`backend/src/middleware/loginLimiter.js`). Es la defensa contra fuerza bruta que recomienda OWASP.
 
 ## 2. Matriz de permisos
 
@@ -66,6 +67,7 @@ Archivo `backend/tests/auth.test.js` (Jest + Supertest):
 | Visitante consulta | GET lista y detalle sin sesión | **200** |
 | Login correcto | `admin@catalogo.test` / `Admin123!` | **200** con token y rol, sin contraseña en la respuesta |
 | Login incorrecto | contraseña mala o correo inexistente | **401** con el mismo mensaje |
+| Fuerza bruta | 6.º intento tras 5 fallidos con el mismo correo e IP | **429** con `Retry-After`; un login correcto reinicia el contador |
 
 ## 5. Usuarios de práctica (datos ficticios)
 

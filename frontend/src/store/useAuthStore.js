@@ -44,6 +44,20 @@ export const useAuthStore = create((set, get) => ({
     }
   },
 
+  // GET /api/auth/me: al abrir la app comprueba que la sesión guardada siga vigente
+  // y actualiza el usuario. Si el token expiró, la API responde 401 y el interceptor cierra la sesión.
+  verificarSesion: async () => {
+    if (!get().token) return;
+    try {
+      const { data } = await api.get("/auth/me");
+      const sesion = { token: get().token, user: data.data };
+      guardarSesion(sesion);
+      set(sesion);
+    } catch {
+      /* 401 lo maneja el interceptor; otros errores conservan la sesión */
+    }
+  },
+
   logout: () => {
     guardarSesion({ token: null });
     set({ token: null, user: null });

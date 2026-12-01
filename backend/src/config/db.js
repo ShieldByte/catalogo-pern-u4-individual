@@ -17,6 +17,9 @@ function createDb(databaseUrl) {
   }
 
   const pool = new Pool({ connectionString: databaseUrl });
+  // Sin este manejador, si PostgreSQL cierra una conexión inactiva (reinicio, caída de red)
+  // el proceso de Node se detiene. Con él, la API sigue viva y responde 503 hasta que vuelva.
+  pool.on("error", (err) => console.error("PostgreSQL cerró una conexión inactiva:", err.message));
   return {
     query: async (text, params = []) => (await pool.query(text, params)).rows,
     end: () => pool.end(),

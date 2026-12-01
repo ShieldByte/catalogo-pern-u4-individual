@@ -59,6 +59,18 @@ describe("HU02 · POST /api/products", () => {
     expect(res.body.errors[0].field).toBe("image");
   });
 
+  test.each([
+    { price: true },
+    { price: [9] },
+    { price: 0.001 },
+    { image: "https://example.com/" + "a".repeat(500) },
+  ])("rechaza campos incompatibles con la tabla: %j", async (campo) => {
+    const { app, productsRepo } = crearApp();
+    const res = await request(app).post("/api/products").set(admin()).send({ ...valido, ...campo });
+    expect(res.status).toBe(400);
+    expect(productsRepo._rows()).toHaveLength(0);
+  });
+
   test("un cuerpo vacío responde 400 con los tres campos", async () => {
     const { app } = crearApp();
 

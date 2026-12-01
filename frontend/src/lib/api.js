@@ -6,6 +6,11 @@ export const api = axios.create({
   timeout: 10000,
 });
 
+// Mensaje para el usuario a partir de la respuesta de error estándar de la API:
+// { success: false, status, error, message } → "Producto no encontrado (404 Not Found)".
 export function errorMessage(err, fallback = "Ocurrió un error inesperado") {
-  return err?.response?.data?.message || fallback;
+  if (!err?.response) return "No se pudo conectar con la API. Revisa tu conexión.";
+  const { status, error, message } = err.response.data ?? {};
+  const codigo = status && error ? ` (${status} ${error})` : ` (${err.response.status})`;
+  return (message || fallback) + codigo;
 }
