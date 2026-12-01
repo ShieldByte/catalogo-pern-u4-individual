@@ -11,8 +11,8 @@ Aplicación para consultar, crear, editar y eliminar productos de un comercio pe
 Autor: Pablo Alexander Alejos Macías (ShieldByte) · Ingeniería de Software, Grupo A · TecNM Celaya.
 
 - **Repositorio:** https://github.com/ShieldByte/catalogo-pern-u4-individual
-- **Aplicación publicada:** _(se agrega al desplegar en Render)_
-- **Tablero:** GitHub Projects «Catálogo PERN · U4 individual» _(enlace en la pestaña Projects del repositorio)_
+- **Aplicación publicada:** https://catalogo-pern-u4-individual.onrender.com · API documentada en [/api/docs](https://catalogo-pern-u4-individual.onrender.com/api/docs)
+- **Tablero (público):** https://github.com/users/ShieldByte/projects/1
 - **Investigación de login:** [docs/INV01-login.md](docs/INV01-login.md)
 
 ## Historias por jornada
