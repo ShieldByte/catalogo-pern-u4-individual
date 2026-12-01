@@ -1,3 +1,5 @@
+const { sendError } = require("../utils/httpError");
+
 // Protección opcional con Arcjet (límite de solicitudes con token bucket y detección de bots).
 // Sólo se activa si existe ARCJET_KEY; sin la clave la API funciona igual.
 // @arcjet/node es un módulo ES, por eso se carga con import() dinámico la primera vez.
@@ -23,12 +25,12 @@ function createArcjetMiddleware(key) {
       const decision = await aj.protect(req, { requested: 1 });
       if (decision.isDenied()) {
         if (decision.reason.isRateLimit()) {
-          return res.status(429).json({ success: false, message: "Demasiadas solicitudes, intenta más tarde" });
+          return sendError(res, 429, "Demasiadas solicitudes, intenta más tarde");
         }
         if (decision.reason.isBot()) {
-          return res.status(403).json({ success: false, message: "Acceso de bots no permitido" });
+          return sendError(res, 403, "Acceso de bots no permitido");
         }
-        return res.status(403).json({ success: false, message: "Acceso denegado" });
+        return sendError(res, 403, "Acceso denegado");
       }
       next();
     } catch (err) {

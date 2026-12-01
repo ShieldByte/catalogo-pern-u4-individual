@@ -94,3 +94,41 @@ describe("INV01 · matriz de permisos", () => {
     expect((await request(app).delete("/api/products/1").set(admin())).status).toBe(200);
   });
 });
+
+describe("INV01 · límite de intentos de inicio de sesión", () => {
+  const malo = { email: "admin@catalogo.test", password: "incorrecta" };
+
+  test("tras 5 intentos fallidos el sexto responde 429 aunque la contraseña sea correcta", async () => {
+    const { app } = crearAppDePrueba();
+
+    for (let i = 0; i < 5; i++) {
+      const res = await request(app).post("/api/auth/login").send(malo);
+      expect(res.status).toBe(401);
+    }
+
+    const bloqueado = await request(app).post("/api/auth/login").send({ email: "admin@catalogo.test", password: "Admin123!" });
+    expect(bloqueado.status).toBe(429);
+    expect(bloqueado.headers["retry-after"]).toEqual(expect.any(String));
+  });
+
+  test("un inicio de sesión correcto reinicia el contador", async () => {
+    const { app } = crearAppDePrueba();
+
+    for (let i = 0; i < 4; i++) await request(app).post("/api/auth/login").send(malo);
+    const ok = await request(app).post("/api/auth/login").send({ email: "admin@catalogo.test", password: "Admin123!" });
+    expect(ok.status).toBe(200);
+
+    for (let i = 0; i < 4; i++) {
+      const res = await request(app).post("/api/auth/login").send(malo);
+      expect(res.status).toBe(401);
+    }
+  });
+
+  test("el bloqueo de un correo no afecta a otro", async () => {
+    const { app } = crearAppDePrueba();
+
+    for (let i = 0; i < 5; i++) await request(app).post("/api/auth/login").send(malo);
+    const otro = await request(app).post("/api/auth/login").send({ email: "consulta@catalogo.test", password: "Consulta123!" });
+    expect(otro.status).toBe(200);
+  });
+});

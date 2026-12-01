@@ -1,4 +1,5 @@
 const jwt = require("jsonwebtoken");
+const { sendError } = require("../utils/httpError");
 
 // 1) Identidad: ¿quién hace la petición? Lee "Authorization: Bearer <token>".
 //    Sin token o con token inválido → 401 Unauthorized.
@@ -7,14 +8,16 @@ function requireAuth(jwtSecret) {
     const header = req.headers.authorization || "";
     const [scheme, token] = header.split(" ");
     if (scheme !== "Bearer" || !token) {
-      return res.status(401).json({ success: false, message: "Inicia sesión para realizar esta acción" });
+      res.set("WWW-Authenticate", 'Bearer realm="catalogo"');
+      return sendError(res, 401, "Inicia sesión para realizar esta acción");
     }
     try {
       const payload = jwt.verify(token, jwtSecret);
       req.user = { id: Number(payload.sub), role: payload.role };
       next();
     } catch {
-      return res.status(401).json({ success: false, message: "La sesión no es válida o expiró" });
+      res.set("WWW-Authenticate", 'Bearer realm="catalogo", error="invalid_token"');
+      return sendError(res, 401, "La sesión no es válida o expiró");
     }
   };
 }
@@ -23,7 +26,7 @@ function requireAuth(jwtSecret) {
 function requireRole(...roles) {
   return (req, res, next) => {
     if (!roles.includes(req.user?.role)) {
-      return res.status(403).json({ success: false, message: "No tienes permiso para realizar esta acción" });
+      return sendError(res, 403, "No tienes permiso para realizar esta acción");
     }
     next();
   };

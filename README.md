@@ -88,7 +88,9 @@ cd backend
 npm test
 ```
 
-Jest + Supertest prueban la interfaz HTTP de Express con repositorios en memoria (no necesitan base de datos): 31 pruebas que cubren HU01–HU04 e INV01.
+Jest + Supertest prueban la interfaz HTTP de Express con repositorios en memoria (no necesitan base de datos): 61 pruebas que cubren HU01–HU04, INV01 (con el límite de intentos de login), cada código de error y la documentación Swagger.
+
+GitHub Actions (`.github/workflows/pruebas.yml`) ejecuta estas pruebas y la compilación de React en cada push y pull request a `main`.
 
 | Archivo | Qué comprueba |
 |---|---|
@@ -96,24 +98,53 @@ Jest + Supertest prueban la interfaz HTTP de Express con repositorios en memoria
 | `tests/products.post.test.js` | HU02: alta válida 201; precio, nombre o imagen inválidos 400 sin crear registro |
 | `tests/products.put.test.js` | HU03: edición persistente, datos inválidos 400, id inexistente 404 |
 | `tests/products.delete.test.js` | HU04: baja 200, ya no aparece; id inexistente 404 |
-| `tests/auth.test.js` | INV01: login, sin sesión 401, autenticado sin permiso 403, admin autorizado |
+| `tests/auth.test.js` | INV01: login, sin sesión 401, autenticado sin permiso 403, admin autorizado, 429 tras 5 intentos fallidos |
+| `tests/errors.test.js` | Formato de error estándar: 400, 401, 404, 405, 409, 413, 415, 500 y 503; `/api/health`; Swagger documenta todas las rutas |
 
-Para pruebas manuales importa `postman/catalogo-pern.postman_collection.json` en Postman (ejecuta primero «Login admin»).
+Para pruebas manuales importa `postman/catalogo-pern.postman_collection.json` en Postman y ejecútala completa (Run collection): 30 peticiones y 49 aserciones, incluidas las carpetas «Errores estándar» y «Fuerza bruta (429)». Desde la terminal: `npx newman run postman/catalogo-pern.postman_collection.json`.
 
 ## API
 
-| Método | Ruta | Acceso | Respuestas |
-|---|---|---|---|
-| GET | `/api/products` | Público | 200 `{ success, data: [] }` |
-| GET | `/api/products/:id` | Público | 200, 400 id inválido, 404 |
-| POST | `/api/products` | admin | 201, 400 validación, 401, 403 |
-| PUT | `/api/products/:id` | admin | 200, 400, 401, 403, 404 |
-| DELETE | `/api/products/:id` | admin | 200, 401, 403, 404 |
-| POST | `/api/auth/login` | Público | 200 `{ token, user }`, 400, 401 |
-| GET | `/api/auth/me` | Con sesión | 200, 401 |
-| GET | `/api/health` | Público | 200 |
+La documentación interactiva (Swagger UI) está en **`/api/docs`** y la especificación OpenAPI en **`/api/docs.json`** (se puede importar en Postman). En desarrollo: http://localhost:3000/api/docs. Para probar las rutas protegidas desde Swagger: ejecuta `POST /api/auth/login`, copia `data.token` y pégalo en **Authorize**.
 
-DTO de entrada (Zod): `name` texto de 1 a 120 caracteres sin espacios sobrantes, `price` número mayor que cero, `image` URL http(s).
+| Método | Ruta | Acceso | Éxito | Errores posibles |
+|---|---|---|---|---|
+| GET | `/api/products` | Público | 200 | 405, 500, 503 |
+| POST | `/api/products` | admin | 201 | 400, 401, 403, 413, 415, 500, 503 |
+| GET | `/api/products/:id` | Público | 200 | 400, 404, 405, 500, 503 |
+| PUT | `/api/products/:id` | admin | 200 | 400, 401, 403, 404, 413, 415, 500, 503 |
+| DELETE | `/api/products/:id` | admin | 200 | 400, 401, 403, 404, 500, 503 |
+| POST | `/api/auth/login` | Público | 200 `{ token, user }` | 400, 401, 405, 413, 415, 429, 500, 503 |
+| GET | `/api/auth/me` | Con sesión | 200 | 401, 405, 500, 503 |
+| GET | `/api/health` | Público | 200 | 405, 503 |
+
+Todas las rutas las consume React: el catálogo (lista, detalle, alta, edición y baja), el login, `GET /api/auth/me` para comprobar la sesión guardada al abrir la app y `GET /api/health` para el indicador de estado de la barra superior.
+
+DTO de entrada (Zod): `name` texto de 1 a 120 caracteres sin espacios sobrantes, `price` número mayor que cero con hasta dos decimales, `image` URL http(s) de hasta 500 caracteres.
+
+### Códigos de error
+
+Cada falla responde con su código HTTP estándar (RFC 9110) y el mismo formato, para que el cliente sepa por qué falló:
+
+```json
+{ "success": false, "status": 404, "error": "Not Found", "message": "Producto no encontrado" }
+```
+
+| Código | Cuándo ocurre |
+|---|---|
+| 400 Bad Request | JSON mal formado, id que no es entero positivo o datos que no cumplen el DTO (incluye `errors` por campo) |
+| 401 Unauthorized | Sin token, token alterado o expirado, o credenciales incorrectas. Incluye `WWW-Authenticate: Bearer` |
+| 403 Forbidden | Usuario autenticado sin el rol `admin` |
+| 404 Not Found | Producto inexistente o ruta de la API inexistente |
+| 405 Method Not Allowed | Método no soportado por la ruta (por ejemplo `PATCH`). Incluye el header `Allow` |
+| 409 Conflict | PostgreSQL rechaza un registro duplicado (SQLSTATE 23505) |
+| 413 Payload Too Large | Cuerpo de más de 10 KB |
+| 415 Unsupported Media Type | `POST` o `PUT` sin `Content-Type: application/json` |
+| 429 Too Many Requests | 5 intentos de login fallidos con el mismo correo e IP (15 min). Incluye `Retry-After` |
+| 500 Internal Server Error | Error inesperado; el detalle sólo queda en el registro del servidor |
+| 503 Service Unavailable | PostgreSQL no responde. Incluye `Retry-After`; la API se recupera sola cuando vuelve |
+
+Orden de las comprobaciones en las rutas protegidas: identidad (401) → rol (403) → formato JSON (415) → datos (400) → existencia (404).
 
 ## Despliegue en Render (HU05)
 
@@ -136,7 +167,9 @@ backend/
     repositories/  consultas parametrizadas
     controllers/   lógica de cada operación
     routes/        rutas REST que delegan en los controladores
-    middleware/    validación, autenticación/roles, Arcjet y errores
+    docs/          especificación OpenAPI (Swagger)
+    utils/         formato estándar de errores
+    middleware/    validación, autenticación/roles, límite de login, Arcjet y códigos de error
   tests/           Jest + Supertest
 frontend/
   src/store/       Zustand (productos y sesión)

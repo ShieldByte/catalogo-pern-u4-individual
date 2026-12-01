@@ -3,6 +3,11 @@ const COLUMNS = "id, name, price, image, created_at";
 
 function createProductsRepository(db) {
   return {
+    // Comprueba que la base de datos responde (lo usa GET /api/health).
+    async ping() {
+      await db.query("SELECT 1");
+    },
+
     async findAll() {
       return db.query(`SELECT ${COLUMNS} FROM products ORDER BY created_at DESC, id DESC`);
     },

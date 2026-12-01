@@ -1,6 +1,7 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { toUserDTO } = require("../dto/auth.dto");
+const { sendError } = require("../utils/httpError");
 
 // Hash fijo para comparar aunque el correo no exista (mismo tiempo de respuesta).
 const DUMMY_HASH = "$2b$10$uSDXZTYLQFffBJIL3F4L5OwYC6Ietju4MMeAKEwb8M4uvHuOVzWMa";
@@ -15,7 +16,7 @@ function createAuthController(usersRepo, { jwtSecret, expiresIn = "2h" }) {
 
       // Mismo mensaje si falla el correo o la contraseña (OWASP: no revelar cuál).
       if (!user || !ok) {
-        return res.status(401).json({ success: false, message: "Correo o contraseña incorrectos" });
+        return sendError(res, 401, "Correo o contraseña incorrectos");
       }
 
       const token = jwt.sign({ sub: String(user.id), role: user.role }, jwtSecret, { expiresIn });
@@ -25,7 +26,7 @@ function createAuthController(usersRepo, { jwtSecret, expiresIn = "2h" }) {
     // GET /api/auth/me
     async me(req, res) {
       const user = await usersRepo.findById(req.user.id);
-      if (!user) return res.status(401).json({ success: false, message: "La sesión no es válida o expiró" });
+      if (!user) return sendError(res, 401, "La sesión no es válida o expiró");
       res.status(200).json({ success: true, data: toUserDTO(user) });
     },
   };

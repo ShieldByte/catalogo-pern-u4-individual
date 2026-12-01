@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { LogIn, LogOut, ShoppingBag } from "lucide-react";
+import { BookOpen, LogIn, LogOut, ShoppingBag } from "lucide-react";
 import { useAuthStore } from "../store/useAuthStore";
+import ApiStatus from "./ApiStatus";
 
 export default function Navbar() {
   const { user, logout } = useAuthStore();
@@ -13,6 +14,13 @@ export default function Navbar() {
             <ShoppingBag className="size-6 text-primary" />
             Catálogo PERN
           </Link>
+        </div>
+        <div className="flex items-center gap-1 mr-2">
+          <ApiStatus />
+          {/* Swagger UI: documentación interactiva de la API */}
+          <a href="/api/docs" target="_blank" rel="noreferrer" className="btn btn-ghost btn-sm" title="Documentación de la API (Swagger)">
+            <BookOpen className="size-4" /> <span className="hidden sm:inline">API</span>
+          </a>
         </div>
         {user ? (
           <div className="flex items-center gap-3">
